@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EPS — Merchant Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css?v=5" />
+</head>
+<body>
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <!-- Top bar -->
+    <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 40px;background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--eps-border);position:sticky;top:0;z-index:20;">
+      <div id="logo"></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="pill pill-live"><span class="dot"></span>PCI DSS Level 1 Certified</span>
+        <a class="btn btn-ghost" href="staff-login.html">Staff Portal</a>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <main style="flex:1;display:flex;align-items:center;justify-content:center;padding:56px 20px;">
+      <div style="max-width:1040px;width:100%;">
+        <div style="text-align:center;margin-bottom:42px;">
+          <span class="badge-role" style="font-size:12px;">BANGLADESH • LICENSED PAYMENT GATEWAY</span>
+          <h1 style="font-size:46px;font-weight:800;margin:18px 0 12px;letter-spacing:-1.5px;line-height:1.08;">Become an
+            <span style="background:linear-gradient(120deg,#12855f,#0a5343);-webkit-background-clip:text;background-clip:text;color:transparent;">EPS Merchant</span>
+          </h1>
+          <p class="muted" style="font-size:17px;max-width:600px;margin:0 auto;line-height:1.6;">
+            Accept cards, mobile wallets & bank payments in minutes. Complete our secure onboarding
+            journey and go live on Bangladesh's trusted payment gateway.
+          </p>
+        </div>
+
+        <!-- Two entry cards -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:820px;margin:0 auto;">
+          <div class="card card-hover" style="padding:30px;position:relative;overflow:hidden;border-color:#bfe6d4;">
+            <div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#12855f,#0a5343);"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+              <div class="stat" style="padding:0;"><div class="ic" id="ic-merchant"></div></div>
+              <span class="badge-role">Start here</span>
+            </div>
+            <h3 style="font-size:21px;font-weight:800;margin:0 0 8px;">New Merchant</h3>
+            <p class="muted" style="font-size:14px;margin:0 0 20px;line-height:1.55;">Register with your mobile & email. Verify OTP and receive your login credentials instantly.</p>
+            <a class="btn btn-primary" style="width:100%;" href="register.html">Start Registration <span id="a-reg"></span></a>
+          </div>
+          <div class="card card-hover" style="padding:30px;">
+            <div class="stat" style="padding:0;margin-bottom:16px;"><div class="ic" id="ic-login" style="background:linear-gradient(180deg,#eaf1ff,#d7e5ff);color:var(--eps-blue);"></div></div>
+            <h3 style="font-size:21px;font-weight:800;margin:0 0 8px;">Existing Merchant</h3>
+            <p class="muted" style="font-size:14px;margin:0 0 20px;line-height:1.55;">Already registered? Log in to submit your business documents and track your application status.</p>
+            <a class="btn btn-ghost" style="width:100%;" href="login.html">Merchant Login</a>
+          </div>
+        </div>
+
+        <!-- Journey preview -->
+        <div style="max-width:820px;margin:40px auto 0;">
+          <p class="muted" style="text-align:center;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px;">Your onboarding journey</p>
+          <div class="card" style="padding:22px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div id="journey"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer style="text-align:center;padding:20px;color:var(--eps-muted);font-size:13px;">
+      © 2026 Easy Payment System (EPS) · <a href="https://www.eps.com.bd/" style="color:var(--eps-green);text-decoration:none;">eps.com.bd</a> · Prototype
+    </footer>
+  </div>
+
+  <script src="assets/store.js?v=5"></script>
+  <script src="assets/ui.js?v=5"></script>
+  <script>
+    document.getElementById('logo').innerHTML = epsLogo();
+    document.getElementById('ic-merchant').innerHTML = ICON.users;
+    document.getElementById('ic-login').innerHTML = ICON.shield;
+    document.getElementById('a-reg').innerHTML = ICON.arrow;
+    const steps = ['Register & Verify OTP','Submit Documents','Sales & Payment','Operations Review','Onboarding','Go Live'];
+    document.getElementById('journey').closest('.card').querySelector('#journey').innerHTML =
+      '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;">' +
+      steps.map((s,i)=>`
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--eps-mint);color:var(--eps-green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">${i+1}</div>
+          <span style="font-size:13px;font-weight:600;">${s}</span>
+        </div>
+        ${i<steps.length-1?'<span style="color:var(--eps-border);margin:0 4px;">'+ICON.arrow+'</span>':''}`).join('') +
+      '</div>';
+  </script>
+</body>
+</html>
+

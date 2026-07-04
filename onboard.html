@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onboarding — EPS Merchant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css?v=5" />
+</head>
+<body>
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:14px 40px;background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--eps-border);position:sticky;top:0;z-index:20;">
+    <div id="logo"></div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span class="muted" style="font-size:13px;" id="who"></span>
+      <a class="btn btn-ghost" href="index.html">Log out</a>
+    </div>
+  </header>
+
+  <main style="max-width:900px;margin:30px auto;padding:0 20px;">
+    <!-- ===== FORM VIEW ===== -->
+    <div id="formView">
+      <h1 style="font-size:26px;font-weight:800;margin:0 0 4px;">Complete your onboarding</h1>
+      <p class="muted" style="font-size:14px;margin:0 0 24px;">Provide your business details and upload the required documents. Your application then goes to our team for review.</p>
+
+      <div class="card" style="padding:26px;margin-bottom:18px;">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 18px;">Business Information</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="field"><label>Business name</label><input class="input" id="b-name"/></div>
+          <div class="field"><label>Business category</label>
+            <select class="input" id="b-cat">
+              <option value="">Select…</option>
+              <option>Retail / Apparel</option><option>Electronics</option><option>Grocery / FMCG</option>
+              <option>Food & Beverage</option><option>Travel & Tourism</option><option>E-commerce</option>
+              <option>Services</option><option>Education</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field"><label>Contact person</label><input class="input" id="b-contact" placeholder="Full name"/></div>
+          <div class="field"><label>Website / Facebook page</label><input class="input" id="b-web" placeholder="https://"/></div>
+          <div class="field" style="grid-column:1/3"><label>Business address</label><input class="input" id="b-addr" placeholder="House, Road, Area, City"/></div>
+          <div class="field"><label>Est. monthly turnover</label>
+            <select class="input" id="b-vol"><option value="">Select…</option><option>Under 5 Lakh BDT</option><option>5–20 Lakh BDT</option><option>20–50 Lakh BDT</option><option>50 Lakh+ BDT</option></select>
+          </div>
+          <div class="field"><label>Trade License No.</label><input class="input" id="b-trade" placeholder="TRAD/…"/></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:26px;margin-bottom:18px;">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 4px;">Settlement Bank Account</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 18px;">Where EPS will settle your collected payments.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="field"><label>Bank name</label><input class="input" id="b-bank" placeholder="e.g. BRAC Bank"/></div>
+          <div class="field"><label>Account number</label><input class="input" id="b-acc"/></div>
+          <div class="field"><label>TIN number</label><input class="input" id="b-tin"/></div>
+          <div class="field"><label>NID number (owner)</label><input class="input" id="b-nid"/></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:26px;margin-bottom:18px;">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 4px;">Required Documents</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 18px;">Upload clear scans/photos (PDF, JPG, PNG). This is a prototype — files are simulated.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="docs">
+          <div class="upload-zone" data-doc="Trade License">Trade License<br/><span class="muted" style="font-size:12px;">Click to upload</span></div>
+          <div class="upload-zone" data-doc="TIN Certificate">TIN Certificate<br/><span class="muted" style="font-size:12px;">Click to upload</span></div>
+          <div class="upload-zone" data-doc="NID (Owner)">NID — Owner<br/><span class="muted" style="font-size:12px;">Click to upload</span></div>
+          <div class="upload-zone" data-doc="Bank Statement">Bank Statement / Cheque<br/><span class="muted" style="font-size:12px;">Click to upload</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn btn-ghost" onclick="fillDemo()">Fill demo data</button>
+        <button class="btn btn-primary" onclick="submitApp()">Submit for Review <span id="sa"></span></button>
+      </div>
+    </div>
+
+    <!-- ===== STATUS VIEW ===== -->
+    <div id="statusView" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
+        <div>
+          <h1 style="font-size:26px;font-weight:800;margin:0 0 6px;" id="s-name"></h1>
+          <p class="muted" style="font-size:14px;margin:0;">Application <b id="s-id"></b> · Submitted <span id="s-date"></span></p>
+        </div>
+        <div id="s-stage"></div>
+      </div>
+
+      <!-- progress bar -->
+      <div class="card" style="padding:26px;margin-bottom:18px;">
+        <div class="stepper" id="s-progress"></div>
+      </div>
+
+      <!-- payment callout -->
+      <div id="s-pay" class="card" style="padding:22px;margin-bottom:18px;display:none;border-left:4px solid #7c4dff;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 4px;">Onboarding fee — action required</h3>
+            <p class="muted" style="font-size:13px;margin:0;">The sales team has sent you a payment link. Amount payable: <b id="s-amount" style="color:var(--eps-text)"></b></p>
+          </div>
+          <button class="btn btn-primary" onclick="payNow()">Pay Now</button>
+        </div>
+      </div>
+
+      <!-- rejection banner -->
+      <div id="s-reject" class="card" style="padding:22px;margin-bottom:18px;display:none;border-left:4px solid var(--eps-red);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h3 style="font-size:16px;font-weight:700;margin:0 0 4px;color:#c81e2b;">Action needed — application returned</h3>
+            <p class="muted" style="font-size:13px;margin:0;">Reason: <b id="s-reason" style="color:var(--eps-text)"></b></p>
+          </div>
+          <button class="btn btn-primary" onclick="reviseApp()">Revise &amp; Resubmit</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:18px;">
+        <div class="card" style="padding:24px;">
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;">Activity Timeline</h3>
+          <div class="timeline" id="s-timeline"></div>
+        </div>
+        <div class="card" style="padding:24px;height:fit-content;">
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;">Submitted Documents</h3>
+          <div id="s-docs" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- go live credentials -->
+      <div id="s-live" class="card" style="padding:24px;margin-top:18px;display:none;border-left:4px solid #16a34a;">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 8px;">🎉 You're live on EPS!</h3>
+        <p class="muted" style="font-size:14px;margin:0 0 14px;">Your merchant portal credentials have been emailed to you. Start accepting payments now.</p>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;background:#f8faf9;border-radius:10px;padding:14px;font-size:13px;max-width:420px;">
+          <span class="muted">Portal Merchant ID</span><b id="s-portal"></b>
+          <span class="muted">Portal URL</span><a href="https://merchant.eps.com.bd" style="color:var(--eps-green)">merchant.eps.com.bd</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/store.js?v=5"></script>
+  <script src="assets/ui.js?v=5"></script>
+  <script>
+    document.getElementById('logo').innerHTML = epsLogo();
+    document.getElementById('sa').innerHTML = ICON.arrow;
+
+    const sess = EPS.session();
+    if(!sess){ location.href='login.html'; }
+    let m = EPS.get(sess.merchantId);
+    document.getElementById('who').textContent = m.businessName + ' · ' + m.email;
+
+    const uploaded = {};
+    document.querySelectorAll('.upload-zone').forEach(z=>{
+      z.addEventListener('click',()=>{
+        const name=z.dataset.doc; uploaded[name]=true;
+        z.style.borderStyle='solid'; z.style.borderColor='var(--eps-green)'; z.style.background='var(--eps-mint-soft)';
+        z.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--eps-green);font-weight:600;">${ICON.check} ${name}.pdf</div><span class="muted" style="font-size:12px;">Uploaded · click to replace</span>`;
+      });
+    });
+
+    function fillDemo(){
+      document.getElementById('b-name').value = m.businessName || 'Rima Fashion House';
+      document.getElementById('b-cat').value = 'Retail / Apparel';
+      document.getElementById('b-contact').value = 'Rima Rahman';
+      document.getElementById('b-web').value = 'https://rimafashion.com';
+      document.getElementById('b-addr').value = 'House 12, Road 5, Dhanmondi, Dhaka';
+      document.getElementById('b-vol').value = '5–20 Lakh BDT';
+      document.getElementById('b-trade').value = 'TRAD/DSCC/558211';
+      document.getElementById('b-bank').value = 'BRAC Bank';
+      document.getElementById('b-acc').value = '2015667788990';
+      document.getElementById('b-tin').value = '482910337121';
+      document.getElementById('b-nid').value = '1992775544332';
+      document.querySelectorAll('.upload-zone').forEach(z=>z.click());
+      toast('Demo data filled in');
+    }
+
+    let revising = false;
+
+    function submitApp(){
+      const name=document.getElementById('b-name').value.trim();
+      const cat=document.getElementById('b-cat').value;
+      if(!name) return toast('Enter your business name','err');
+      if(!cat) return toast('Select a business category','err');
+      if(Object.keys(uploaded).length<4) return toast('Please upload all 4 required documents','err');
+      const data = {
+        businessName:name, category:cat,
+        contactName:document.getElementById('b-contact').value,
+        website:document.getElementById('b-web').value,
+        address:document.getElementById('b-addr').value,
+        monthlyVolume:document.getElementById('b-vol').value,
+        tradeLicense:document.getElementById('b-trade').value,
+        bankName:document.getElementById('b-bank').value,
+        bankAccount:document.getElementById('b-acc').value,
+        tin:document.getElementById('b-tin').value,
+        docs:Object.keys(uploaded).map(d=>d.endsWith('.pdf')?d:d+'.pdf'),
+      };
+      const wasRejected = m.stage==='rejected' || revising;
+      if(wasRejected) EPS.resubmit(m.id, data); else EPS.submitOnboarding(m.id, data);
+      m = EPS.get(m.id); revising=false;
+      toast(wasRejected ? 'Application revised & resubmitted' : 'Application submitted for review');
+      renderStatus();
+    }
+
+    // Merchant revises a returned application: open the form prefilled.
+    function reviseApp(){
+      revising = true;
+      document.getElementById('b-name').value = m.businessName||'';
+      document.getElementById('b-cat').value = m.category||'';
+      document.getElementById('b-contact').value = m.contactName||'';
+      document.getElementById('b-web').value = m.website||'';
+      document.getElementById('b-addr').value = m.address||'';
+      document.getElementById('b-vol').value = m.monthlyVolume||'';
+      document.getElementById('b-trade').value = m.tradeLicense||'';
+      document.getElementById('b-bank').value = m.bankName||'';
+      document.getElementById('b-acc').value = m.bankAccount||'';
+      document.getElementById('b-tin').value = m.tin||'';
+      // carry over previously uploaded docs
+      (m.docs||[]).forEach(d=>{ uploaded[d.replace('.pdf','')]=true; });
+      document.querySelectorAll('.upload-zone').forEach(z=>{
+        const name=z.dataset.doc;
+        if(uploaded[name]){ z.style.borderStyle='solid'; z.style.borderColor='var(--eps-green)'; z.style.background='var(--eps-mint-soft)';
+          z.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--eps-green);font-weight:600;">${ICON.check} ${name}.pdf</div><span class="muted" style="font-size:12px;">Uploaded · click to replace</span>`; }
+      });
+      document.getElementById('formView').style.display='block';
+      document.getElementById('statusView').style.display='none';
+      window.scrollTo(0,0);
+      toast('Update your details and resubmit');
+    }
+
+    function payNow(){ EPS.markPaid(m.id); m=EPS.get(m.id); toast('Payment successful — sales team notified'); renderStatus(); }
+
+    const order = ['pending','sales','payment','ops','onboard','live'];
+    const labels = {pending:'Submitted',sales:'Sales Review',payment:'Payment',ops:'Operations',onboard:'Onboarding',live:'Live'};
+
+    function renderStatus(){
+      const hasSubmitted = m.docs && m.docs.length>0 && !revising;
+      document.getElementById('formView').style.display = hasSubmitted ? 'none':'block';
+      document.getElementById('statusView').style.display = hasSubmitted ? 'block':'none';
+      if(!hasSubmitted) return;
+
+      document.getElementById('s-name').textContent = m.businessName;
+      document.getElementById('s-id').textContent = m.id;
+      document.getElementById('s-date').textContent = fmtDate(m.submittedAt);
+      document.getElementById('s-stage').innerHTML = stagePill(m.stage);
+
+      const idx = order.indexOf(m.stage);
+      document.getElementById('s-progress').innerHTML = order.map((s,i)=>{
+        const cls = i<idx?'done':(i===idx?'active':'');
+        return `<div class="step ${cls}"><span class="num">${i<idx?ICON.check:i+1}</span><span class="txt">${labels[s]}</span></div>`+
+               (i<order.length-1?'<span class="line"></span>':'');
+      }).join('');
+
+      // payment callout
+      const showPay = m.stage==='payment' && !m.paid;
+      document.getElementById('s-pay').style.display = showPay?'block':'none';
+      document.getElementById('s-amount').textContent = money(m.payable);
+
+      // rejection banner
+      const rejected = m.stage==='rejected';
+      document.getElementById('s-reject').style.display = rejected?'block':'none';
+      if(rejected) document.getElementById('s-reason').textContent = m.rejectReason || 'Please review and resubmit.';
+
+      // timeline
+      document.getElementById('s-timeline').innerHTML = m.history.map((h,i)=>`
+        <div class="tl-item ${i===0?'current':'done'}">
+          <span class="tl-dot">${i!==0?ICON.check:''}</span>
+          <div style="font-size:14px;font-weight:600;">${h.text}</div>
+          <div class="muted" style="font-size:12px;">${fmtDateTime(h.at)}</div>
+        </div>`).join('');
+
+      // docs
+      document.getElementById('s-docs').innerHTML = m.docs.map(d=>`<div class="doc-chip"><span style="color:var(--eps-green)">${ICON.file}</span>${d}</div>`).join('');
+
+      // live
+      const live = m.stage==='live';
+      document.getElementById('s-live').style.display = live?'block':'none';
+      if(live && m.credentials) document.getElementById('s-portal').textContent = m.credentials.portalId;
+    }
+
+    renderStatus();
+
+    // Live sync: if a staff portal moves this application, the merchant sees it update.
+    EPS.onChange(()=>{ const fresh = EPS.get(m.id); if(fresh){ m = fresh; if(!revising) renderStatus(); } });
+  </script>
+</body>
+</html>
+

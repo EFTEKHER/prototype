@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — EPS Merchant Onboarding</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css?v=5" />
+</head>
+<body>
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 40px;background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--eps-border);position:sticky;top:0;z-index:20;">
+    <a href="index.html" style="text-decoration:none;" id="logo"></a>
+    <a class="btn btn-ghost" href="login.html">Already registered? Log in</a>
+  </header>
+
+  <main style="max-width:520px;margin:36px auto;padding:0 20px;">
+    <!-- stepper -->
+    <div class="stepper" style="margin-bottom:26px;" id="stepper"></div>
+
+    <!-- STEP 1: details -->
+    <section id="step1" class="card" style="padding:30px;">
+      <h2 style="font-size:22px;font-weight:800;margin:0 0 6px;">Create your merchant account</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 24px;">We'll send a One-Time Password to your mobile to verify it's really you.</p>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="field">
+          <label>Business / Trade name</label>
+          <input class="input" id="f-name" placeholder="e.g. Rima Fashion House" />
+        </div>
+        <div class="field">
+          <label>Mobile number <span style="color:var(--eps-red)">*</span></label>
+          <input class="input" id="f-mobile" placeholder="01XXXXXXXXX" maxlength="11" inputmode="numeric" />
+          <span class="muted" style="font-size:12px;">OTP will be sent to this number via SMS.</span>
+        </div>
+        <div class="field">
+          <label>Email address <span style="color:var(--eps-red)">*</span></label>
+          <input class="input" id="f-email" placeholder="you@business.com" type="email" />
+          <span class="muted" style="font-size:12px;">Your login credentials will be emailed here.</span>
+        </div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;" class="muted">
+          <input type="checkbox" id="f-terms" style="margin-top:3px;" />
+          <span>I agree to EPS's <a href="#" style="color:var(--eps-green);">Merchant Terms</a> and consent to identity verification per Bangladesh Bank & PCI DSS regulations.</span>
+        </label>
+        <button class="btn btn-primary" style="width:100%;" onclick="sendOtp()">Send OTP <span id="a1"></span></button>
+      </div>
+    </section>
+
+    <!-- STEP 2: OTP -->
+    <section id="step2" class="card" style="padding:30px;display:none;">
+      <h2 style="font-size:22px;font-weight:800;margin:0 0 6px;">Verify your mobile</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 6px;">Enter the 6-digit code sent to <b id="masked"></b>.</p>
+      <div class="pill pill-pending" style="margin-bottom:22px;"><span class="dot"></span>Demo OTP: <b id="demo-otp" style="margin-left:4px;"></b></div>
+      <div class="otp-wrap" id="otp"></div>
+      <div style="text-align:center;margin:18px 0;">
+        <span class="muted" style="font-size:13px;">Didn't get it? </span>
+        <a href="#" style="color:var(--eps-green);font-size:13px;font-weight:600;" onclick="resend(event)">Resend code</a>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="verifyOtp()">Verify &amp; Continue</button>
+      <button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="goStep(1)">Back</button>
+    </section>
+
+    <!-- STEP 3: success + simulated email -->
+    <section id="step3" class="card" style="padding:30px;display:none;">
+      <div style="text-align:center;margin-bottom:22px;">
+        <div style="width:60px;height:60px;border-radius:50%;background:var(--eps-mint);color:var(--eps-green);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h2 style="font-size:22px;font-weight:800;margin:0 0 6px;">Account created!</h2>
+        <p class="muted" style="font-size:14px;margin:0;">Your login credentials & portal link have been emailed to <b id="sent-email"></b>.</p>
+      </div>
+
+      <!-- simulated email -->
+      <div style="border:1px solid var(--eps-border);border-radius:12px;overflow:hidden;">
+        <div style="background:var(--eps-mint-soft);padding:12px 16px;display:flex;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid var(--eps-border);">
+          <span style="color:var(--eps-green);" id="mail-ic"></span>
+          <b>New message</b><span class="muted">· from no-reply@eps.com.bd</span>
+        </div>
+        <div style="padding:18px 16px;font-size:14px;">
+          <p style="margin:0 0 12px;">Welcome to <b>EPS</b> 🎉 Your merchant account is ready. Use these credentials to log in and complete your onboarding:</p>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;background:#f8faf9;border-radius:10px;padding:14px;font-size:13px;">
+            <span class="muted">User ID</span><b id="cred-id"></b>
+            <span class="muted">Password</span><b id="cred-pass"></b>
+            <span class="muted">Login link</span><a href="login.html" style="color:var(--eps-green);">merchant.eps.com.bd/login</a>
+          </div>
+          <p class="muted" style="font-size:12px;margin:12px 0 0;">For your security, please change your password after first login.</p>
+        </div>
+      </div>
+
+      <a class="btn btn-primary" style="width:100%;margin-top:20px;" href="login.html">Continue to Login <span id="a3"></span></a>
+    </section>
+  </main>
+
+  <script src="assets/store.js?v=5"></script>
+  <script src="assets/ui.js?v=5"></script>
+  <script>
+    document.getElementById('logo').innerHTML = epsLogo();
+    document.getElementById('a1').innerHTML = ICON.arrow;
+    document.getElementById('a3').innerHTML = ICON.arrow;
+    document.getElementById('mail-ic').innerHTML = ICON.mail;
+
+    let current = 1, genOtp = '', pending = null, merchant = null;
+    const stepsMeta = [['1','Details'],['2','Verify OTP'],['3','Done']];
+
+    function renderStepper() {
+      document.getElementById('stepper').innerHTML = stepsMeta.map((s,i)=>{
+        const n=i+1, cls = n<current?'done':(n===current?'active':'');
+        return `<div class="step ${cls}"><span class="num">${n<current?ICON.check:s[0]}</span><span class="txt">${s[1]}</span></div>`+
+               (i<stepsMeta.length-1?'<span class="line"></span>':'');
+      }).join('');
+    }
+    function goStep(n){ current=n; ['step1','step2','step3'].forEach((id,i)=>document.getElementById(id).style.display=(i+1===n)?'block':'none'); renderStepper(); window.scrollTo(0,0); }
+
+    function sendOtp(){
+      const mobile = document.getElementById('f-mobile').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const name = document.getElementById('f-name').value.trim();
+      if(!/^01\d{9}$/.test(mobile)) return toast('Enter a valid 11-digit BD mobile number','err');
+      if(!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid email address','err');
+      if(!document.getElementById('f-terms').checked) return toast('Please accept the merchant terms','err');
+      pending = { businessName:name, mobile, email };
+      genOtp = String(Math.floor(100000 + Math.random()*899999));
+      document.getElementById('demo-otp').textContent = genOtp;
+      document.getElementById('masked').textContent = mobile.replace(/(\d{3})\d{5}(\d{3})/,'$1*****$2');
+      EPS.notify('sms', mobile, 'EPS verification code', `Your EPS OTP is ${genOtp}. Valid for 5 minutes. Do not share it.`);
+      buildOtpBoxes();
+      goStep(2);
+      toast('OTP sent to ' + mobile);
+    }
+    function resend(e){ e.preventDefault(); genOtp=String(Math.floor(100000+Math.random()*899999)); document.getElementById('demo-otp').textContent=genOtp; buildOtpBoxes(); toast('New OTP sent'); }
+
+    function buildOtpBoxes(){
+      const wrap=document.getElementById('otp'); wrap.innerHTML='';
+      for(let i=0;i<6;i++){ const b=document.createElement('input'); b.className='otp-box'; b.maxLength=1; b.inputMode='numeric'; wrap.appendChild(b); }
+      const boxes=[...wrap.children];
+      boxes.forEach((b,i)=>{
+        b.addEventListener('input',()=>{ b.value=b.value.replace(/\D/,''); if(b.value&&i<5)boxes[i+1].focus(); });
+        b.addEventListener('keydown',e=>{ if(e.key==='Backspace'&&!b.value&&i>0)boxes[i-1].focus(); });
+        b.addEventListener('paste',e=>{ const d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6); if(d){e.preventDefault(); d.split('').forEach((c,j)=>{if(boxes[j])boxes[j].value=c;}); boxes[Math.min(d.length,5)].focus();}});
+      });
+      boxes[0].focus();
+    }
+    function verifyOtp(){
+      const entered=[...document.getElementById('otp').children].map(b=>b.value).join('');
+      if(entered.length<6) return toast('Enter all 6 digits','err');
+      if(entered!==genOtp) return toast('Incorrect OTP. Try the demo code shown above.','err');
+      merchant = EPS.register(pending);
+      document.getElementById('sent-email').textContent = pending.email;
+      document.getElementById('cred-id').textContent = merchant.loginId;
+      document.getElementById('cred-pass').textContent = merchant.password;
+      EPS.setSession({ merchantId: merchant.id }); // so login page can prefill
+      goStep(3);
+      toast('Mobile verified successfully');
+    }
+    renderStepper();
+  </script>
+</body>
+</html>
+

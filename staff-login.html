@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Login — EPS Onboarding</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css?v=5" />
+</head>
+<body>
+  <div style="min-height:100vh;display:grid;grid-template-columns:1fr 1fr;">
+    <div style="background:linear-gradient(160deg,#0f8a67,#0a5343);color:#fff;padding:56px 48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;">
+      <div style="position:absolute;inset:0;background:radial-gradient(600px 300px at 90% 10%,rgba(255,255,255,.12),transparent 60%);"></div>
+      <div style="position:relative;background:#fff;border-radius:14px;padding:14px 18px;width:fit-content;box-shadow:0 12px 30px rgba(0,0,0,.18);" id="logo"></div>
+      <div style="position:relative;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:1px;opacity:.85;">INTERNAL · MERCHANT ONBOARDING</span>
+        <h1 style="font-size:34px;font-weight:800;line-height:1.15;margin:12px 0 16px;">EPS Onboarding<br/>Back Office</h1>
+        <p style="opacity:.9;font-size:15px;max-width:390px;">Sign in with your team role. Each team handles its own step and the merchant moves through the pipeline — Sales → Operations → Onboarding.</p>
+        <div style="display:flex;gap:26px;margin-top:34px;">
+          <div><div style="font-size:22px;font-weight:800;">PCI DSS</div><div style="opacity:.85;font-size:13px;">Level 1</div></div>
+          <div><div style="font-size:22px;font-weight:800;">3 Teams</div><div style="opacity:.85;font-size:13px;">Role-based</div></div>
+          <div><div style="font-size:22px;font-weight:800;">Realtime</div><div style="opacity:.85;font-size:13px;">Shared queue</div></div>
+        </div>
+      </div>
+      <div style="position:relative;opacity:.75;font-size:13px;">© 2026 Easy Payment System · eps.com.bd</div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:center;padding:40px;">
+      <div style="width:100%;max-width:410px;">
+        <h2 style="font-size:26px;font-weight:800;margin:0 0 6px;">Sign in</h2>
+        <p class="muted" style="font-size:14px;margin:0 0 24px;">Select your team — this determines your queue &amp; permissions.</p>
+
+        <label style="font-size:13px;font-weight:600;color:#344054;margin-bottom:8px;display:block;">Your team</label>
+        <div id="roleGrid" style="display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:20px;"></div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field"><label>Staff email</label><input class="input" id="s-email" placeholder="you@eps.com.bd" value="staff@eps.com.bd"/></div>
+          <div class="field"><label>Password</label><input class="input" id="s-pass" type="password" placeholder="••••••••" value="demo1234"/></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="signIn()">Sign in to Portal</button>
+        </div>
+        <p class="muted" style="text-align:center;font-size:13px;margin-top:20px;">
+          <a href="index.html" style="color:var(--eps-green);font-weight:600;">← Back to home</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/store.js?v=5"></script>
+  <script src="assets/ui.js?v=5"></script>
+  <script>
+    document.getElementById('logo').innerHTML = epsLogo();
+    const roles = [
+      { id:'sales',     label:'Sales Team',      sub:'Contact merchants, send payment links & verify payments', icon:'sales' },
+      { id:'ops',       label:'Operations',       sub:'KYC, compliance & document verification',                 icon:'ops' },
+      { id:'onboard',   label:'Onboarding Team',   sub:'Provision accounts & issue go-live credentials',          icon:'onboard' },
+    ];
+    let picked = 'sales';
+    function renderRoles(){
+      document.getElementById('roleGrid').innerHTML = roles.map(r=>`
+        <button type="button" data-role="${r.id}" class="role-opt card card-hover" style="text-align:left;padding:13px 14px;cursor:pointer;display:flex;gap:12px;align-items:center;border-width:1.5px;${r.id===picked?'border-color:var(--eps-green);background:var(--eps-mint-soft);box-shadow:0 0 0 3px rgba(14,122,95,.10);':''}">
+          <span style="width:38px;height:38px;border-radius:10px;background:var(--eps-mint);color:var(--eps-green);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${ICON[r.icon]}</span>
+          <span><span style="font-weight:700;font-size:14px;display:block;">${r.label}</span><span class="muted" style="font-size:12px;">${r.sub}</span></span>
+        </button>`).join('');
+      document.querySelectorAll('.role-opt').forEach(b=>b.addEventListener('click',()=>{ picked=b.dataset.role; renderRoles(); }));
+    }
+    renderRoles();
+    function signIn(){
+      const email=document.getElementById('s-email').value.trim();
+      if(!email){ return toast('Enter your staff email','err'); }
+      const r = roles.find(x=>x.id===picked);
+      EPS.setStaff({ email, role:picked, roleLabel:r.label, name: email.split('@')[0].replace(/\./g,' ').replace(/\b\w/g,c=>c.toUpperCase()) });
+      location.href='portal.html';
+    }
+  </script>
+</body>
+</html>

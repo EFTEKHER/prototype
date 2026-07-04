@@ -1,0 +1,13 @@
+{
+  "name": "eps-merchant-onboarding",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EPS (Easy Payment System) merchant onboarding prototype — Tailwind CSS production build.",
+  "scripts": {
+    "build": "tailwindcss -i ./src/input.css -o ./assets/app.css --minify",
+    "dev": "tailwindcss -i ./src/input.css -o ./assets/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.13"
+  }
+}

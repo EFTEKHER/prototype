@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Portal — EPS Onboarding</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css?v=5" />
+</head>
+<body>
+  <div id="sidebar"></div>
+
+  <div class="content">
+    <!-- top bar -->
+    <header style="display:flex;align-items:center;justify-content:space-between;padding:14px 30px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--eps-border);position:sticky;top:0;z-index:10;">
+      <div>
+        <h2 id="pageTitle" style="font-size:20px;font-weight:800;margin:0;">Dashboard</h2>
+        <p id="pageSub" class="muted" style="font-size:13px;margin:2px 0 0;">Overview of the merchant onboarding pipeline</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="syncDot" title="Live sync across portals" style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--eps-green);"><span style="width:8px;height:8px;border-radius:50%;background:var(--eps-green);box-shadow:0 0 0 3px rgba(14,122,95,.18);"></span>Live sync</span>
+        <button id="demoBtn" class="btn btn-primary" style="padding:9px 14px;" onclick="runDemoFlow()">▶ Run demo flow</button>
+        <button class="btn btn-ghost" style="padding:9px 12px;" onclick="if(confirm('Reset all demo data?')){EPS.reset();location.reload();}">Reset demo</button>
+        <div style="position:relative;">
+          <button id="bellBtn" class="btn btn-ghost" style="padding:9px 11px;position:relative;" onclick="toggleBell(event)">
+            <span id="bellIc" style="color:var(--eps-muted);display:flex;"></span>
+            <span id="bellBadge" style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--eps-red);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;"></span>
+          </button>
+          <div id="bellPanel" class="card" style="display:none;position:absolute;right:0;top:48px;width:340px;max-height:420px;overflow-y:auto;z-index:30;box-shadow:var(--eps-shadow-lg);"></div>
+        </div>
+        <span class="badge-role" id="staffBadge">EPS Staff</span>
+      </div>
+    </header>
+
+    <div id="demoBanner" style="display:none;align-items:center;gap:10px;padding:11px 30px;background:linear-gradient(90deg,rgba(14,122,95,.12),rgba(14,122,95,.02));border-bottom:1px solid var(--eps-border);color:var(--eps-green);font-weight:600;"></div>
+    <div style="padding:26px 30px;" id="main"></div>
+  </div>
+
+  <!-- Centered modal -->
+  <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+  <div class="modal" id="modal"></div>
+
+  <script src="assets/store.js?v=5"></script>
+  <script src="assets/ui.js?v=5"></script>
+  <script>
+    // ---- auth gate ----
+    let staff = EPS.staff();
+    if(!staff){ location.href='staff-login.html'; }
+    let role = staff ? staff.role : 'dashboard';
+    document.getElementById('bellIc').innerHTML = ICON.bell;
+
+    // The three team logins used by the demo flow (each portal has its own sign-in).
+    const teamStaff = {
+      sales:   { role:'sales',   roleLabel:'Sales Team',     name:'Karim Sales',   email:'karim.sales@eps.com.bd' },
+      ops:     { role:'ops',     roleLabel:'Operations',     name:'Nadia Ops',     email:'nadia.ops@eps.com.bd' },
+      onboard: { role:'onboard', roleLabel:'Onboarding Team', name:'Rafi Onboard', email:'rafi.onboard@eps.com.bd' },
+    };
+    // Switch the logged-in staff (as if that team signed in) and re-render.
+    function applyStaff(s){ staff = s; role = s.role; EPS.setStaff(s); document.getElementById('staffBadge').textContent = s.roleLabel; mount(); }
+
+    document.getElementById('staffBadge').textContent = staff ? staff.roleLabel : 'EPS Staff';
+
+    function mount(){
+      document.getElementById('sidebar').innerHTML = buildSidebar(role, staff);
+      document.querySelectorAll('.nav-item[data-role]').forEach(a=>{
+        a.addEventListener('click',e=>{ e.preventDefault(); role=a.dataset.role; mount(); });
+      });
+      const out = document.querySelector('.nav-item[data-logout]');
+      if(out) out.addEventListener('click',e=>{ e.preventDefault(); EPS.clearStaff(); location.href='staff-login.html'; });
+      render();
+      renderBell();
+    }
+
+    // ---- notifications bell ----
+    function renderBell(){
+      const n = EPS.notifications();
+      const badge = document.getElementById('bellBadge');
+      if(n.length){ badge.style.display='flex'; badge.textContent = n.length>9?'9+':n.length; }
+      else badge.style.display='none';
+      const chip = c => c==='sms'
+        ? '<span class="pill pill-sales" style="padding:2px 7px;">SMS</span>'
+        : '<span class="pill pill-ops" style="padding:2px 7px;">Email</span>';
+      document.getElementById('bellPanel').innerHTML =
+        '<div style="padding:14px 16px;border-bottom:1px solid var(--eps-border);font-weight:700;font-size:14px;">Notifications outbox</div>' +
+        (n.length ? n.slice(0,12).map(x=>`
+          <div style="padding:12px 16px;border-bottom:1px solid var(--eps-border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+              ${chip(x.channel)}<span class="muted" style="font-size:11px;">${fmtDateTime(x.at)}</span>
+            </div>
+            <div style="font-size:13px;font-weight:600;">${x.subject}</div>
+            <div class="muted" style="font-size:12px;margin-top:2px;">To: ${x.to}</div>
+            <div style="font-size:12px;margin-top:4px;color:#4b5563;">${x.body}</div>
+          </div>`).join('')
+          : '<div style="padding:24px;text-align:center;" class="muted">No messages sent yet.</div>');
+    }
+    function toggleBell(e){ e.stopPropagation(); const p=document.getElementById('bellPanel'); p.style.display = p.style.display==='none'?'block':'none'; }
+    document.addEventListener('click',()=>{ document.getElementById('bellPanel').style.display='none'; });
+    document.getElementById('bellPanel').addEventListener('click',e=>e.stopPropagation());
+
+    const titles = {
+      dashboard:['Dashboard','Overview of the merchant onboarding pipeline'],
+      sales:['Sales Team','Contact merchants, send payment links & verify payments'],
+      ops:['Operations','Compliance & KYC verification queue'],
+      onboard:['Onboarding Team','Provision merchant accounts & issue credentials'],
+      merchants:['All Merchants','Every application across all stages'],
+    };
+
+    function render(){
+      document.getElementById('pageTitle').textContent = titles[role][0];
+      document.getElementById('pageSub').textContent = titles[role][1];
+      const main = document.getElementById('main');
+      if(role==='dashboard') main.innerHTML = viewDashboard();
+      else main.innerHTML = viewQueue(role);
+      bindRows();
+    }
+
+    /* ---------- Dashboard (scoped to the logged-in team only) ---------- */
+    function viewDashboard(){
+      const stages = queueStages[staff.role] || [];
+      const mine = EPS.all().filter(m => stages.includes(m.stage));
+      // one stat card per stage this team owns + a total
+      const stageIcon = { pending:'file', sales:'sales', payment:'onboard', ops:'ops', onboard:'onboard', live:'shield' };
+      const cards = [`
+        <div class="card stat" style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div class="label">In your queue</div><div class="value">${mine.length}</div></div>
+          <div class="ic">${ICON.users}</div>
+        </div>`].concat(stages.map(sid=>{
+        const st = EPS.stage(sid); const n = mine.filter(m=>m.stage===sid).length;
+        return `<div class="card stat" style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div class="label">${st.label}</div><div class="value">${n}</div></div>
+          <div class="ic">${ICON[stageIcon[sid]||'file']}</div>
+        </div>`;
+      })).join('');
+
+      const recent = mine.length ? mine.map(m=>rowHtml(m)).join('')
+        : `<tr><td colspan="4" style="text-align:center;padding:40px;" class="muted">Nothing in your queue right now.</td></tr>`;
+
+      return `
+        <div class="card" style="padding:14px 18px;margin-bottom:18px;font-size:13px;">
+          <span class="muted">You are signed in as <b style="color:var(--eps-text)">${staff.roleLabel}</b>. You can only see and act on merchants at your team's stage — other teams' applications are hidden.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(${cards.split('card stat').length-1},1fr);gap:16px;margin-bottom:22px;">${cards}</div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:18px 20px;font-size:15px;font-weight:700;">Your queue</div>
+          <table class="tbl"><thead><tr><th>Merchant</th><th>Category</th><th>Stage</th><th>Submitted</th></tr></thead>
+            <tbody>${recent}</tbody></table>
+        </div>`;
+    }
+
+    /* ---------- Role queue ---------- */
+    const queueStages = { sales:['pending','sales','payment'], ops:['ops'], onboard:['onboard','live'], merchants:null };
+    function viewQueue(r){
+      const all = EPS.all();
+      const list = queueStages[r] ? all.filter(m=>queueStages[r].includes(m.stage)) : all;
+      const hint = {
+        sales:'Merchants awaiting first contact, in sales review, or pending payment.',
+        ops:'Merchants that paid and passed sales — verify KYC & compliance.',
+        onboard:'Cleared merchants ready to be provisioned and taken live.',
+        merchants:'Complete list of all merchant applications.',
+      }[r];
+      const rows = list.length ? list.map(m=>rowHtml(m,true)).join('')
+        : `<tr><td colspan="5" style="text-align:center;padding:40px;" class="muted">No merchants in this queue right now.</td></tr>`;
+      return `
+        <div class="card" style="padding:14px 18px;margin-bottom:16px;font-size:13px;" >
+          <span class="muted">${hint}</span>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table class="tbl">
+            <thead><tr><th>Merchant</th><th>Category</th><th>Stage</th><th>Payment</th><th>Submitted</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function rowHtml(m, withPay){
+      const pay = m.stage==='pending' ? '<span class="muted">—</span>'
+        : (m.paid ? '<span class="pill pill-live"><span class="dot"></span>Paid</span>'
+                  : (m.payable? '<span class="pill pill-pending"><span class="dot"></span>Unpaid</span>' : '<span class="muted">—</span>'));
+      return `<tr data-id="${m.id}">
+        <td><div style="font-weight:700;">${m.businessName}</div><div class="muted" style="font-size:12px;">${m.id} · ${m.email}</div></td>
+        <td>${m.category||'<span class="muted">—</span>'}</td>
+        <td>${stagePill(m.stage)}</td>
+        ${withPay?`<td>${pay}</td>`:''}
+        <td class="muted">${fmtDate(m.submittedAt)}</td>
+      </tr>`;
+    }
+
+    function bindRows(){ document.querySelectorAll('tr[data-id]').forEach(r=>r.addEventListener('click',()=>openDrawer(r.dataset.id))); }
+
+    /* ---------- Role isolation: a team may only open merchants in its own stages ---------- */
+    function canAccess(m){ const s = queueStages[staff.role]; return !!(m && s && s.includes(m.stage)); }
+
+    /* ---------- Centered modal with stage actions ---------- */
+    let currentOpenId = null;
+    function openDrawer(id){
+      const m = EPS.get(id); if(!m) return;
+      if(!canAccess(m)){ toast('Access restricted — this merchant belongs to another team','err'); return; }
+      currentOpenId = id;
+      document.getElementById('overlay').classList.add('show');
+      const d = document.getElementById('modal'); d.classList.add('show');
+      d.innerHTML = drawerHtml(m);
+    }
+    function closeDrawer(){ currentOpenId = null; document.getElementById('overlay').classList.remove('show'); document.getElementById('modal').classList.remove('show'); }
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
+
+    function actionBlock(m){
+      // stage-appropriate actions, tuned to the active role
+      const A = [];
+      const btn = (label,cls,fn)=>`<button class="btn ${cls}" onclick="${fn}">${label}</button>`;
+
+      if(m.stage==='pending'){
+        A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Sales: contact the merchant, then advance to sales review.</p>`);
+        A.push(btn('Move to Sales Review','btn-primary',`act('${m.id}','advance','sales','Sales team assigned & merchant contacted')`));
+      } else if(m.stage==='sales'){
+        A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Collect additional details, then send the onboarding-fee payment link.</p>`);
+        A.push(`<div class="field" style="margin-bottom:10px;"><label>Payable amount (BDT)</label><input class="input" id="amt" type="number" placeholder="e.g. 5000" value="5000"/></div>`);
+        A.push(btn('Send Payment Link','btn-primary',`act('${m.id}','sendpay')`));
+      } else if(m.stage==='payment'){
+        if(!m.paid){
+          A.push(`<div class="pill pill-pending" style="margin-bottom:12px;"><span class="dot"></span>Awaiting merchant payment · ${money(m.payable)}</div>`);
+          A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Once the merchant pays, verify and approve to move to Operations.</p>`);
+          A.push(btn('Mark Payment Received','btn-ghost',`act('${m.id}','markpaid')`));
+        } else {
+          A.push(`<div class="pill pill-live" style="margin-bottom:12px;"><span class="dot"></span>Payment verified · ${money(m.payable)}</div>`);
+          A.push(btn('Approve → Operations','btn-primary',`act('${m.id}','advance','ops','Sales approved — forwarded to operations')`));
+        }
+      } else if(m.stage==='ops'){
+        A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Operations: verify KYC, documents & compliance, then approve — or reject with a reason the merchant will see.</p>`);
+        A.push(`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">${btn('Approve → Onboarding','btn-primary',`act('${m.id}','advance','onboard','Operations verified KYC & compliance')`)}${btn('Reject','btn-danger',`toggleReject()`)}</div>`);
+        A.push(`<div id="rejectBox" style="display:none;">
+          <div class="field" style="margin-bottom:8px;"><label>Rejection reason (sent to merchant)</label>
+            <textarea class="input" id="rejReason" rows="2" placeholder="e.g. Trade license expired — please upload a valid copy."></textarea></div>
+          ${btn('Confirm Rejection','btn-danger',`act('${m.id}','reject')`)}</div>`);
+      } else if(m.stage==='onboard'){
+        A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Onboarding: do the final review, then <b>approve</b> to provision the account & issue credentials — or <b>reject</b> with a reason.</p>`);
+        A.push(`<div class="field" style="margin-bottom:10px;"><label>Assigned MDR (%)</label><input class="input" id="mdr" value="1.8"/></div>`);
+        A.push(`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">${btn('Approve → Onboard &amp; Send Credentials','btn-primary',`act('${m.id}','advance','live','Onboarding finalised — portal credentials issued')`)}${btn('Reject','btn-danger',`toggleReject()`)}</div>`);
+        A.push(`<div id="rejectBox" style="display:none;">
+          <div class="field" style="margin-bottom:8px;"><label>Rejection reason (sent to merchant)</label>
+            <textarea class="input" id="rejReason" rows="2" placeholder="e.g. Settlement bank account could not be verified."></textarea></div>
+          ${btn('Confirm Rejection','btn-danger',`act('${m.id}','reject')`)}</div>`);
+      } else if(m.stage==='live'){
+        A.push(`<div class="pill pill-live" style="margin-bottom:12px;"><span class="dot"></span>Merchant is live</div>`);
+        A.push(`<div style="background:#f8faf9;border-radius:10px;padding:14px;font-size:13px;"><div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;"><span class="muted">Portal ID</span><b>${m.credentials?.portalId||'—'}</b><span class="muted">Status</span><b style="color:var(--eps-green)">Active · credentials emailed</b></div></div>`);
+      } else if(m.stage==='rejected'){
+        A.push(`<div class="pill pill-rejected" style="margin-bottom:12px;"><span class="dot"></span>Application rejected</div>`);
+        if(m.rejectReason) A.push(`<div style="background:#fdeaec;border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px;"><b>Reason:</b> ${m.rejectReason}</div>`);
+        A.push(`<p class="muted" style="font-size:13px;margin:0 0 12px;">Merchant has been emailed and can revise &amp; resubmit. You may also reopen it directly.</p>`);
+        A.push(btn('Reopen → Operations','btn-ghost',`act('${m.id}','advance','ops','Application reopened for review')`));
+      }
+      return A.join('');
+    }
+
+    function drawerHtml(m){
+      const info = [
+        ['Contact person', m.contactName], ['Mobile', m.mobile], ['Email', m.email],
+        ['Category', m.category], ['Website', m.website], ['Address', m.address],
+        ['Monthly turnover', m.monthlyVolume], ['Trade License', m.tradeLicense],
+        ['TIN', m.tin], ['Bank', (m.bankName? m.bankName+' · '+m.bankAccount : '')],
+      ].filter(x=>x[1]).map(x=>`<div><div class="muted" style="font-size:12px;">${x[0]}</div><div style="font-size:14px;font-weight:600;">${x[1]}</div></div>`).join('');
+
+      const docs = (m.docs||[]).map(d=>`<div class="doc-chip"><span style="color:var(--eps-green)">${ICON.file}</span>${d}</div>`).join('') || '<span class="muted" style="font-size:13px;">No documents submitted yet.</span>';
+
+      const timeline = m.history.map((h,i)=>`
+        <div class="tl-item ${i===0?'current':'done'}"><span class="tl-dot">${i!==0?ICON.check:''}</span>
+        <div style="font-size:13px;font-weight:600;">${h.text}</div><div class="muted" style="font-size:12px;">${fmtDateTime(h.at)}</div></div>`).join('');
+
+      return `
+      <div class="modal-head">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <h2 style="font-size:20px;font-weight:800;margin:0 0 4px;">${m.businessName}</h2>
+            <p class="muted" style="font-size:13px;margin:0;">${m.id} · Submitted ${fmtDate(m.submittedAt)}</p>
+          </div>
+          <button class="btn btn-ghost" style="padding:6px 11px;font-size:16px;line-height:1;" onclick="closeDrawer()">✕</button>
+        </div>
+        <div style="margin-top:12px;">${stagePill(m.stage)}</div>
+      </div>
+
+      <div class="modal-body">
+        <div class="card" style="padding:18px;border-left:4px solid var(--eps-green);">
+          <h3 style="font-size:14px;font-weight:700;margin:0 0 12px;text-transform:uppercase;letter-spacing:.4px;color:var(--eps-green);">Next Action</h3>
+          ${actionBlock(m)}
+        </div>
+
+        <div class="card" style="padding:18px;">
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;">Business Details</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">${info || '<span class="muted" style="font-size:13px;">Merchant has not submitted onboarding details yet.</span>'}</div>
+        </div>
+
+        <div class="card" style="padding:18px;">
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;">Documents</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">${docs}</div>
+        </div>
+
+        <div class="card" style="padding:18px;">
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;">Activity Timeline</h3>
+          <div class="timeline">${timeline}</div>
+        </div>
+      </div>`;
+    }
+
+    function toggleReject(){ const b=document.getElementById('rejectBox'); if(b) b.style.display = b.style.display==='none'?'block':'none'; }
+
+    function act(id, type, stage, note){
+      if(type==='advance'){ EPS.advance(id, stage, note);
+        const map={sales:'Moved to Sales Review',ops:'Approved → Operations',onboard:'Approved → Onboarding',live:'Merchant onboarded & credentials sent'};
+        toast(map[stage]||'Updated');
+      }
+      else if(type==='reject'){ const r=(document.getElementById('rejReason')||{}).value||''; EPS.reject(id, r.trim()); toast('Application rejected — merchant notified','err'); }
+      else if(type==='sendpay'){ const a=document.getElementById('amt').value||5000; EPS.sendPaymentLink(id, Number(a)); toast('Payment link sent to merchant'); }
+      else if(type==='markpaid'){ EPS.markPaid(id); toast('Payment marked as received'); }
+      openDrawer(id); // refresh drawer
+      render();       // refresh table behind
+      renderBell();   // refresh notifications count
+    }
+
+    /* ---------- Demo flow: signs in as each team in turn and acts on one merchant ----------
+       Mirrors reality: every team logs into its OWN portal to do its step. The demo
+       switches the logged-in staff (Sales → Operations → Onboarding) and performs that
+       team's action. Because the store is shared, real separate logins in other tabs stay
+       in sync too. */
+    let demoRunning = false;
+    function runDemoFlow(){
+      if(demoRunning) return;
+      demoRunning = true;
+      const btn = document.getElementById('demoBtn');
+      btn.disabled = true; btn.textContent = '● Circulating…';
+      closeDrawer();
+      const m = EPS.createDemoMerchant();
+      const origStaff = staff; // the person who clicked — restored at the end
+
+      // team = which staff login is active for this step; run = that team's action
+      const steps = [
+        { team:'sales',   msg:'🔐 Signed in as Sales — new application received',    run:()=>{} },
+        { team:'sales',   msg:'Sales → moved to review & merchant contacted',        run:()=>EPS.advance(m.id,'sales','Sales team assigned & merchant contacted') },
+        { team:'sales',   msg:'Sales → payment link sent (৳5,000)',                  run:()=>EPS.sendPaymentLink(m.id,5000) },
+        { team:'sales',   msg:'Merchant paid → Sales verified the payment',          run:()=>EPS.markPaid(m.id) },
+        { team:'sales',   msg:'Sales approved → forwarding to Operations',           run:()=>EPS.advance(m.id,'ops','Sales approved — forwarded to operations') },
+        { team:'ops',     msg:'🔐 Signed in as Operations — reviewing KYC',          run:()=>{} },
+        { team:'ops',     msg:'Operations verified KYC → forwarding to Onboarding',  run:()=>EPS.advance(m.id,'onboard','Operations verified KYC & compliance') },
+        { team:'onboard', msg:'🔐 Signed in as Onboarding — provisioning account',   run:()=>{} },
+        { team:'onboard', msg:'Onboarding finalised → merchant is LIVE ✅',           run:()=>EPS.advance(m.id,'live','Onboarding finalised — portal credentials issued') },
+      ];
+      let i = 0, prevTeam = null;
+      (function tick(){
+        if(i >= steps.length){
+          demoRunning = false; btn.disabled = false; btn.innerHTML = '▶ Run demo flow';
+          setDemoBanner(null);
+          applyStaff(origStaff);         // log back in as the original person
+          if(canAccess(m)) openDrawer(m.id);   // only open if it's in your team's queue
+          toast('Demo complete — Onboarding finalised the merchant (now Live)');
+          return;
+        }
+        const s = steps[i++];
+        if(s.team !== prevTeam){ applyStaff(teamStaff[s.team]); prevTeam = s.team; }  // "log in" as this team
+        s.run();
+        mount();                         // re-render this team's portal (sidebar + queue + bell)
+        setDemoBanner(teamStaff[s.team].roleLabel, s.msg);
+        toast(s.msg);
+        setTimeout(tick, 1700);
+      })();
+    }
+
+    function setDemoBanner(team, msg){
+      const b = document.getElementById('demoBanner');
+      if(!team){ b.style.display='none'; return; }
+      b.style.display='flex';
+      b.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><span class="badge-role">DEMO · logged in as ${team}</span><span style="font-size:13px;">${msg}</span></span>`;
+    }
+
+    // ---- live cross-tab sync: refresh when another portal changes the shared store ----
+    EPS.onChange(()=>{
+      render(); renderBell();
+      // if a merchant modal is open and still exists, refresh its contents live
+      if(currentOpenId && EPS.get(currentOpenId) && document.getElementById('modal').classList.contains('show'))
+        document.getElementById('modal').innerHTML = drawerHtml(EPS.get(currentOpenId));
+    });
+
+    mount();
+  </script>
+</body>
+</html>
+
